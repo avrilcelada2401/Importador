@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Transformer - Ripollet Masculí</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Importador Universal</h1>
+            <p>Transforma los datos de cualquier club al formato de importación que necesites</p>
+        </header>
+
+        <main>
+            <div id="importTypeCard" class="card import-type-card">
+                <h2>Tipo de importación</h2>
+                <p>Selecciona qué plantilla quieres generar antes de subir el archivo.</p>
+                <div class="import-type-grid">
+                    <button type="button" class="import-type-option" data-import-type="associated">
+                        <strong>Importar asociados</strong>
+                        <span>Datos principales de socios o alumnos.</span>
+                    </button>
+                    <button type="button" class="import-type-option" data-import-type="tutors">
+                        <strong>Importar tutores</strong>
+                        <span>Datos de tutores vinculados a socios.</span>
+                    </button>
+                    <button type="button" class="import-type-option" data-import-type="customSections">
+                        <strong>Importar registros secciones personalizadas</strong>
+                        <span>Registros con UUID, prueba, fecha, comentarios y evaluador.</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="card upload-card hidden">
+                <div class="icon-section">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-upload-cloud"><polyline points="16 16 12 12 8 16"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path><polyline points="16 16 12 12 8 16"></polyline></svg>
+                </div>
+                <h2 id="uploadTitle">Sube tu archivo</h2>
+                <p id="uploadDescription">Selecciona el archivo del club (.xlsx, .csv)</p>
+                <input type="file" id="excelInput" accept=".xlsx, .xls, .csv" hidden>
+                <button id="uploadBtn" class="btn primary">Seleccionar Archivo</button>
+                <div id="fileInfo" class="file-info hidden">
+                    <span id="fileName">archivo.xlsx</span>
+                    <button id="processBtn" class="btn secondary" disabled>Analizar Columnas</button>
+                </div>
+            </div>
+
+            <div id="mappingCard" class="card mapping-card hidden">
+                <div class="icon-section">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-git-merge"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 0 0 9 9"></path></svg>
+                </div>
+                <h2 id="mappingTitle">Mapeo de Columnas</h2>
+                <p id="mappingDescription">Verifica y asigna las columnas de tu archivo a la plantilla seleccionada.</p>
+
+                <div id="fieldGroupsPanel" class="field-groups-panel hidden">
+                    <div id="fieldGroupsContainer" class="field-groups-container"></div>
+                </div>
+                
+                <div class="mapping-table-container">
+                    <table class="mapping-table">
+                        <thead>
+                            <tr>
+                                <th>Columna de Tu Archivo</th>
+                                <th id="mappingTargetHeader">Destino en plantilla</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mappingBody">
+                            <!-- Filas generadas dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="custom-values-section">
+                    <div class="custom-values-header">
+                        <h3>Valores Fijos / Personalizados</h3>
+                        <button id="addCustomValueBtn" class="btn secondary small-btn">+ Añadir regla de conversión</button>
+                    </div>
+                    <p class="section-desc">Define valores fijos o conversiones: deja vacío el texto a buscar para aplicar el valor a todas las filas.</p>
+                    <div id="customValuesContainer" class="custom-values-container">
+                        <!-- Reglas generadas dinámicamente -->
+                    </div>
+                </div>
+
+                <div class="custom-values-section chat-section">
+                    <div class="custom-values-header">
+                        <h3>Chat de Transformaciones</h3>
+                        <button id="clearChatRulesBtn" type="button" class="btn link small-btn chat-clear-btn">Limpiar reglas</button>
+                    </div>
+                    <p class="section-desc">Escribe instrucciones en lenguaje natural. El asistente confirmará qué hará y aplicará las reglas al transformar.</p>
+                    <div id="chatMessages" class="chat-messages" aria-live="polite">
+                        <div class="chat-message assistant">
+                            <div class="chat-bubble">
+                                Hola. Puedo ayudarte con transformaciones como:
+                                <ul class="chat-examples">
+                                    <li>«Convierte Superprotector a 1, Protector a 2 en la columna Tipo»</li>
+                                    <li>«Elimina todas las filas donde Estado sea Inactivo»</li>
+                                    <li>«Combina Nombre y Apellidos en una columna llamada Nombre Completo»</li>
+                                    <li>«Si Email está vacío, pon no-disponible@club.com»</li>
+                                    <li>«Extrae solo los números de la columna Teléfono»</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="chatActiveRules" class="chat-active-rules hidden"></div>
+                    <form id="chatForm" class="chat-form">
+                        <textarea id="chatInput" class="chat-input" rows="2" placeholder="Escribe una instrucción de transformación..."></textarea>
+                        <button type="submit" id="chatSendBtn" class="btn primary chat-send-btn">Enviar</button>
+                    </form>
+                </div>
+
+                <div class="custom-values-section cleanup-section">
+                    <div class="custom-values-header">
+                        <h3>Limpiar valores no deseados</h3>
+                        <button id="addRemoveWordBtn" class="btn secondary small-btn">+ Añadir palabra a eliminar</button>
+                    </div>
+                    <p class="section-desc">Define palabras o textos que se convertirán en celda vacía. Puedes usar coincidencia exacta o parcial (contiene).</p>
+                    <div id="removeWordsContainer" class="custom-values-container">
+                        <!-- Reglas de limpieza generadas dinámicamente -->
+                    </div>
+                </div>
+
+                <div class="mapping-actions">
+                    <button id="confirmMappingBtn" class="btn primary">Confirmar y Transformar</button>
+                </div>
+            </div>
+
+            <div id="status" class="status-msg hidden"></div>
+
+            <div id="downloadCard" class="card download-card hidden">
+                <div class="icon-section success">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check-circle"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                </div>
+                <h2>¡Listo para descargar!</h2>
+                <p>La transformación se completó correctamente.</p>
+                <div class="download-actions">
+                    <button id="downloadBtn" class="btn success">Descargar asociados</button>
+                    <button id="downloadTutorsBtn" class="btn success hidden">Descargar tutores</button>
+                </div>
+                <p id="tutorsInfo" class="download-info hidden"></p>
+                <button id="resetBtn" class="btn link">Subir otro archivo</button>
+            </div>
+        </main>
+
+    </div>
+    <script src="plantilla-template.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>
